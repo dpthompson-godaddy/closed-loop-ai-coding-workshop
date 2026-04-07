@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Activity Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Team Activity Dashboard</h1>
+    <p class="subtitle">Multi-repo GitHub PR view</p>
+  </header>
+
+  <main>
+    <section id="health-check">
+      <h2>Status</h2>
+      <div id="health-status">Checking GitHub connection...</div>
+    </section>
+
+    <!-- TODO: Participants add their dashboard UI here -->
+
+  </main>
+
+  <script>
+    async function checkHealth() {
+      const el = document.getElementById('health-status');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (data.status === 'ok') {
+          el.textContent = `Connected as ${data.github_user}`;
+          el.classList.add('healthy');
+        } else {
+          el.textContent = `Error: ${data.message}`;
+          el.classList.add('error');
+        }
+      } catch (err) {
+        el.textContent = `Connection failed: ${err.message}`;
+        el.classList.add('error');
+      }
+    }
+    checkHealth();
+  </script>
+</body>
+</html>
