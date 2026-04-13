@@ -1,16 +1,15 @@
-# AI Workshop: Team Activity Dashboard
+# AI Workshop: Closed-Loop Agentic Coding
+
+Hands-on workshop teaching engineers to build verification loops for autonomous AI-assisted development.
 
 ## Setup
 
-See **[SETUP.md](SETUP.md)** for full pre-workshop setup instructions (Claude Code, GitHub CLI, MCP servers, agent-browser).
+Complete **[SETUP.md](SETUP.md)** before the session.
 
-Quick start if you've already done the setup:
+## Exercises
 
-```bash
-npm install
-npm run dev
-```
+| Part | Exercise | Description |
+|------|----------|-------------|
+| [part-1/](part-1/) | Team Activity Dashboard | Build a multi-repo GitHub PR aggregator using closed-loop verification |
 
-Server runs at http://localhost:3000.
-
-Requires GitHub auth — either `GITHUB_TOKEN` env var or `gh auth login`.
+Each part is a self-contained project — `cd` into the directory, `npm install`, and go.

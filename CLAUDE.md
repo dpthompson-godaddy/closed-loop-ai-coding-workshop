@@ -1,63 +1,21 @@
-# Team Activity Dashboard
+# AI Workshop: Closed-Loop Agentic Coding
 
-A web app that shows a single-page aggregate view of GitHub PRs across multiple repos — the view GitHub doesn't give you natively.
+Multi-part workshop teaching engineers to build verification loops for autonomous AI coding.
 
-See `PRODUCT_SPEC.md` for detailed requirements — field formats, badge logic, layout rules, and edge cases.
-
-## Stack
-
-- Node.js + Express backend
-- Static HTML/CSS/JS frontend (in `public/`)
-- GitHub REST API via helper in `lib/github.js`
-
-## Running
-
-```bash
-npm install
-npm run dev    # starts server with --watch on port 3000
-```
-
-Open http://localhost:3000 to see the dashboard.
-
-## Project structure
+## Repo structure
 
 ```
-server.js           — Express server, API routes
-lib/github.js       — GitHub API auth + fetch helper
-public/index.html   — Dashboard frontend
-public/style.css    — Styles (dark theme, PR card classes pre-defined)
-verify.sh           — API verification script
+SETUP.md        — pre-workshop setup (Claude Code, gh, MCP servers, agent-browser)
+README.md       — workshop overview
+part-1/         — Exercise: Team Activity Dashboard (GitHub PR aggregator)
 ```
 
-## GitHub API auth
+Each part is a self-contained project with its own `package.json`, `CLAUDE.md`, and verification tooling. `cd` into the part directory, run `npm install`, and go.
 
-The `githubFetch` helper in `lib/github.js` handles auth automatically:
-1. Checks `GITHUB_TOKEN` env var
-2. Falls back to `gh auth token` (GitHub CLI)
+## Setup
 
-No setup needed if `gh` is already authenticated.
+See [SETUP.md](SETUP.md) for all pre-workshop setup instructions.
 
-## API endpoints
+## Adding new parts
 
-- `GET /api/health` — confirms GitHub auth is working
-- `GET /api/prs?repos=owner/repo1,owner/repo2` — **TODO: build this** — returns aggregated open PRs across repos
-
-## Frontend
-
-The CSS in `public/style.css` already defines PR card styles:
-- `.pr-card` — card container
-- `.pr-card .title` — PR title (blue accent)
-- `.pr-card .meta` — metadata line (muted)
-- `.pr-card .repo` — repo name (monospace)
-- `.age-fresh` — green left border (< 2 days old)
-- `.age-aging` — yellow left border (2-7 days)
-- `.age-stale` — red left border (> 7 days)
-
-## How to verify
-
-<!-- PARTICIPANTS: Fill this section in during the workshop -->
-<!-- The goal: tell the agent how to check its own work automatically -->
-<!-- Options: -->
-<!--   - Run `npm run verify` (bash verify.sh) to curl API endpoints -->
-<!--   - Run `npm test` for automated tests -->
-<!--   - Use agent-browser to screenshot localhost:3000 and compare to target -->
+Create a new directory (e.g., `part-2/`) with its own `package.json`, `CLAUDE.md`, and `verify.sh`. Keep each exercise self-contained.
