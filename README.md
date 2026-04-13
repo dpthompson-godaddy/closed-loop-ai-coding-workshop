@@ -2,6 +2,10 @@
 
 ## Setup
 
+See **[SETUP.md](SETUP.md)** for full pre-workshop setup instructions (Claude Code, GitHub CLI, MCP servers, agent-browser).
+
+Quick start if you've already done the setup:
+
 ```bash
 npm install
 npm run dev
