@@ -1,0 +1,15 @@
+{
+  "name": "ai-workshop-incident-sync",
+  "version": "1.0.0",
+  "description": "AI Workshop: Incident Data Sync — transform messy legacy data into a clean API",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "verify": "bash verify.sh",
+    "test": "node --test 'test/**/*.test.js'"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
