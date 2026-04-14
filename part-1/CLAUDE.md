@@ -2,7 +2,7 @@
 
 A web app that shows a single-page aggregate view of GitHub PRs across multiple repos — the view GitHub doesn't give you natively.
 
-See `PRODUCT_SPEC.md` for detailed requirements — field formats, badge logic, layout rules, and edge cases.
+See [AUTH-22881](https://godaddy-corp.atlassian.net/browse/AUTH-22881) for detailed requirements — field formats, badge logic, layout rules, and edge cases.
 
 ## Stack
 

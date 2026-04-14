@@ -19,10 +19,10 @@ Requires GitHub auth — either `GITHUB_TOKEN` env var or `gh auth login`.
 - Express server with `/api/health` endpoint (working)
 - GitHub API auth helper (`lib/github.js`)
 - Static frontend with dark theme and pre-defined PR card CSS classes
-- `PRODUCT_SPEC.md` — detailed requirements for what to build
+- [AUTH-22881](https://godaddy-corp.atlassian.net/browse/AUTH-22881) — detailed requirements (Jira)
 - `CLAUDE.md` — project context for AI coding agents
 - `verify.sh` — verification script stub
 
 ## The challenge
 
-Set up the verification scaffolding (CLAUDE.md, verify.sh, tests) then write one prompt that builds the entire dashboard without follow-up. See `PRODUCT_SPEC.md` for requirements and `CLAUDE.md` for project context.
+Set up the verification scaffolding (CLAUDE.md, verify.sh, tests) then write one prompt that builds the entire dashboard without follow-up. See [AUTH-22881](https://godaddy-corp.atlassian.net/browse/AUTH-22881) for requirements and `CLAUDE.md` for project context.
