@@ -13,7 +13,7 @@ Open http://localhost:3000 — you should see the health check page.
 
 ## The challenge
 
-Read `BRIEF.md`. Explore the legacy data at `/api/legacy/incidents`. Then:
+Read [AUTH-22882](https://godaddy-corp.atlassian.net/browse/AUTH-22882) for the business context. Explore the legacy data at `/api/legacy/incidents`. Then:
 
 1. **Define** what "clean" means — write acceptance criteria in `CLAUDE.md`
 2. **Test** your definitions — write tests in `test/` before building

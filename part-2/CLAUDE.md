@@ -2,7 +2,7 @@
 
 An API that syncs incident data from a messy legacy system into a clean, normalized format.
 
-See `BRIEF.md` for the business context.
+See [AUTH-22882](https://godaddy-corp.atlassian.net/browse/AUTH-22882) for the business context and requirements.
 
 ## Stack
 
