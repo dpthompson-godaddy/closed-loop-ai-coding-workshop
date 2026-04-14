@@ -18,12 +18,12 @@ If not set up, run `gh auth login`.
 
 ```bash
 git clone https://github.com/gdcorp-engineering/closed-loop-ai-coding-workshop
-cd closed-loop-ai-coding-workshop/part-1
+cd closed-loop-ai-coding-workshop/exercise
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 — you should see a health check page showing your GitHub username.
+Open http://localhost:3000 — you should see the health check page.
 
 ## 4. Install agent-browser
 
@@ -79,7 +79,7 @@ Have `owner/repo` names ready for repos your team works in. You'll use these dur
 Quick checklist:
 - [ ] `claude --version` returns a version
 - [ ] `gh auth status` shows you're logged in
-- [ ] `npm run dev` in `part-1/` serves http://localhost:3000
+- [ ] `npm run dev` in `exercise/` serves http://localhost:3000
 - [ ] `agent-browser open https://example.com && agent-browser screenshot && agent-browser close` succeeds
 - [ ] Atlassian MCP responds to a Jira query in Claude Code
 - [ ] TDL MCP responds to a tech radar query in Claude Code

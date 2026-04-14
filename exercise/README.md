@@ -1,4 +1,4 @@
-# Part 2: Incident Sync
+# Exercise: Incident Sync
 
 Transform messy legacy incident data into a clean, normalized API.
 
