@@ -18,9 +18,12 @@ Requires GitHub auth — either `GITHUB_TOKEN` env var or `gh auth login`.
 - Express server with `/api/health` endpoint (working)
 - GitHub API auth helper (`lib/github.js`)
 - Static frontend with dark theme and pre-defined PR card CSS classes
-- [AUTH-22881](https://godaddy-corp.atlassian.net/browse/AUTH-22881) — detailed requirements (Jira)
-- `CLAUDE.md` — project context for AI coding agents
-- `verify.sh` — verification script stub
+- `PRODUCT_SPEC.md` — detailed requirements for what to build
+- `CLAUDE.md` — project context with verification instructions
+- `verify.sh` — full verification script
+- `test/api.test.js` — API test suite
+- `target.png` — screenshot of the finished dashboard
+- `demo-prompt.txt` — the one-shot prompt for the demo
 
 ## Demo flow
 

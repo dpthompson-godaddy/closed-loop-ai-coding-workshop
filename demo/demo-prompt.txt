@@ -1,0 +1,12 @@
+Build the Team Activity Dashboard. Read CLAUDE.md and PRODUCT_SPEC.md for the full requirements, then look at target.png to see what the finished product should look like.
+
+The app should query these repos: gdcorp-identity/auth-python, gdcorp-identity/auth-ui, gdcorp-actions/gd-claude-code-action
+
+Implement everything described in PRODUCT_SPEC.md:
+- /api/prs endpoint with all required fields (age_days, review_status enum, reviewers array, ci_status, draft flag)
+- Error handling: 400 for missing/invalid repos, partial failure tolerance with errors array
+- Frontend: repo input, "Needs Attention" section, PR cards grouped by repo with age badges, review status badges, CI badges, draft opacity
+- Age displayed as relative shorthand ("2h", "3d", "2w") not timestamps
+- Needs Attention criteria: >7d with no approvals, changes_requested, no reviewers and >2d, CI failing — drafts excluded
+
+After each change, follow the verification steps in CLAUDE.md: run the verify script, run the tests, and use agent-browser to screenshot the result and compare against target.png. Keep iterating until everything passes and the page visually matches the target.
