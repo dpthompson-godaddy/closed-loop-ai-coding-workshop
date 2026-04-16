@@ -25,22 +25,7 @@ npm run dev
 
 Open http://localhost:3000 — you should see the health check page.
 
-## 4. Install agent-browser
-
-Browser automation CLI we'll use for visual verification.
-
-```bash
-npm install -g agent-browser
-agent-browser install
-```
-
-Confirm it works:
-
-```bash
-agent-browser open https://example.com && agent-browser screenshot && agent-browser close
-```
-
-## 5. Connect MCP servers
+## 4. Connect MCP servers
 
 These give Claude Code access to GoDaddy internal tools.
 
@@ -70,7 +55,7 @@ Test it — paste this into Claude Code:
 
 > Use the tdl MCP to tell me about the tech radar status of nosql dbs at godaddy
 
-## 6. Pick 2-3 GitHub repos
+## 5. Pick 2-3 GitHub repos
 
 Have `owner/repo` names ready for repos your team works in. You'll use these during the exercise.
 
