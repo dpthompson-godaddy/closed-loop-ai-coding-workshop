@@ -173,18 +173,6 @@ Authenticate via `/mcp`. Just **more tools in the loop**.
 
 ---
 
-## Key things to know
-
-**It's a conversation.** Start with what you want, then refine. You don't need perfect prompts.
-
-**Permissions.** Claude asks before risky things. Cycle modes with `Shift+Tab`.
-
-**Context matters.** Use `/clear` between unrelated tasks.
-
-**It makes mistakes.** The fix isn't better prompts — it's better **verification tools**. That's what the main workshop is about.
-
----
-
 ## Typical workflow: plan, then build
 
 Don't jump straight to "build me X." Think together first.
