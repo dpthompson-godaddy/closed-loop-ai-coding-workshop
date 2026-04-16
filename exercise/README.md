@@ -19,7 +19,7 @@ This is a two-session exercise. Use AI for both — but keep them separate.
 
 Read [AUTH-22882](https://godaddy-corp.atlassian.net/browse/AUTH-22882) for the business context. Explore the legacy data at `/api/legacy/incidents`. Then use Claude Code to help you:
 
-1. **Define** what "clean" means — write acceptance criteria in `CLAUDE.md`
+1. **Define** what "clean" means — write acceptance criteria and verification instructions in `CLAUDE.md`
 2. **Test** your definitions — write tests in `test/` that encode your decisions
 3. **Scaffold** verification — extend `verify.sh` to check your API responses
 

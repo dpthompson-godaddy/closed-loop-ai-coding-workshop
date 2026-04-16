@@ -117,7 +117,7 @@ After any code change:
 | **Local** | `./CLAUDE.local.md` | Just you, this project |
 
 Run `/init` to auto-generate a starter.
-Rule of thumb: **update CLAUDE.md on every PR!**
+Consider: **update CLAUDE.md on every PR!**
 
 ---
 
