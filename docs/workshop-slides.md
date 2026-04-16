@@ -1,7 +1,6 @@
 ---
 marp: true
-theme: uncover
-class: invert
+theme: gaia
 paginate: true
 ---
 
@@ -39,7 +38,7 @@ The difference isn't just the prompt. It's the **environment**.
 # What closes the loop?
 
 **CLAUDE.md** — project context + verification instructions
-*"After any change, run the verify script, run tests, screenshot the page"*
+*"After any change, run tests and screenshot the page"*
 
 **Tests** — assertions the agent can run and self-correct against
 *"Does the API return 400 when the param is missing?"*
@@ -54,7 +53,7 @@ The difference isn't just the prompt. It's the **environment**.
 
 # Demo: simple verification loop
 
-Build a Github PR dashboard, with scaffolding
+Build a Github PR dashboard, with scaffolding:
 - CLAUDE.md with verification instructions
 - Tests defining expected behavior
 - verify.sh checking API response shape
@@ -78,12 +77,12 @@ The prompt is the easy part. The scaffolding, and your judgement, is the skill.
 
 # Wait... isn't this TDD?
 
-**Test-Driven Development:** write tests that define correct behavior *before* writing the implementation. Then write code until the tests pass.
+> **Test-Driven Development:** write tests that define correct behavior *before* writing the implementation. Then write code until the tests pass.
 
 Yes, it is! But now the machine runs the red→green→refactor loop, and has more verification tools.
 
 You write the tests. The agent writes the code to pass them.
-You define "correct." The agent does the work to get there.
+You define "correct." The agent does the work.
 
 ---
 # Today's exercise: Incident Sync

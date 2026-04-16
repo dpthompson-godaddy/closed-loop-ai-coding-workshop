@@ -1,14 +1,13 @@
 ---
 marp: true
-theme: uncover
-class: invert
+theme: gaia
 paginate: true
 ---
 
 # Claude Code 101
 
 Pre-workshop fundamentals
-April 2026
+Q2 2026
 
 ---
 
