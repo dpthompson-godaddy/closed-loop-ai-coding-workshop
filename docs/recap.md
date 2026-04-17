@@ -12,7 +12,7 @@ Pick a real task — a sprint ticket, an internal tool, a manual process worth a
 
 As you work, track where the loop worked, where it broke, and what scaffolding you wish you'd set up. These observations are the most valuable part.
 
-**Before the follow-up meeting**, complete the survey:
+**Before the follow-up meeting**, complete the survey: [https://forms.office.com/r/tSG7cAKgam](https://forms.office.com/r/tSG7cAKgam). This includes...
 - Link to your PR
 - What worked and what didn't
 - Feedback about the workshop
