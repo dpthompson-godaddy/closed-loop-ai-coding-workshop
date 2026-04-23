@@ -65,6 +65,5 @@ Quick checklist:
 - [ ] `claude --version` returns a version
 - [ ] `gh auth status` shows you're logged in
 - [ ] `npm run dev` in `exercise/` serves http://localhost:3000
-- [ ] `agent-browser open https://example.com && agent-browser screenshot && agent-browser close` succeeds
 - [ ] Atlassian MCP responds to a Jira query in Claude Code
 - [ ] TDL MCP responds to a tech radar query in Claude Code
