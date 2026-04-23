@@ -55,10 +55,6 @@ Test it — paste this into Claude Code:
 
 > Use the tdl MCP to tell me about the tech radar status of nosql dbs at godaddy
 
-## 5. Pick 2-3 GitHub repos
-
-Have `owner/repo` names ready for repos your team works in. You'll use these during the exercise.
-
 ## Verify everything works
 
 Quick checklist:
