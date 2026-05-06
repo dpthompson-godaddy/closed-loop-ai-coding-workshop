@@ -16,8 +16,19 @@ If not set up, run `gh auth login`.
 
 ## 3. Clone and run the workshop repo
 
+
+### Cloning the repo
 ```bash
 git clone https://github.com/gdcorp-engineering/closed-loop-ai-coding-workshop
+```
+
+If you're already using SSH for Git authentication, you can instead use the below command to clone the repo.
+```bash
+git clone git@github.com:gdcorp-engineering/closed-loop-ai-coding-workshop.git
+```
+
+### Navigate and setup
+```bash
 cd closed-loop-ai-coding-workshop/exercise
 npm install
 npm run dev
