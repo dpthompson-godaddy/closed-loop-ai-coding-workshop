@@ -43,28 +43,110 @@ test/                       — Test directory (node --test)
 
 ## How to verify
 
-<!-- PARTICIPANTS: Fill this section in -->
-<!-- Define what "correct" looks like for your transformed data -->
-<!-- Options: -->
-<!--   - `npm run verify` — extend verify.sh to check API responses -->
-<!--   - `npm test` — write test cases that define expected behavior -->
-<!--   - Both is best: tests for logic, verify.sh for integration -->
+```bash
+npm test          # unit tests for transform and dedup logic
+npm run verify    # end-to-end checks against running server (start with npm run dev first)
+```
+
+Both must pass. Tests verify logic in isolation; verify.sh checks the live API responses.
 
 ## Acceptance criteria
 
-<!-- PARTICIPANTS: Define these before writing your prompt -->
-<!-- Look at the legacy data first: GET /api/legacy/incidents -->
-<!-- What should happen when... -->
-<!--   - severity is "CRITICAL" vs "critical" vs "P1" vs ""? -->
-<!--   - a timestamp is in seconds vs milliseconds? -->
-<!--   - the same incident appears twice from different sources? -->
-<!--   - a record has no title or missing fields? -->
-<!--   - a timestamp is in the future? -->
-<!--   - status is "wontfix" vs "resolved" vs "closed"? -->
-<!--   - assignee is an email vs username vs team name vs null? -->
+### Transformed incident schema
+
+Every incident returned by `GET /api/incidents` must have this shape:
+
+```json
+{
+  "id": "INC-001",
+  "title": "string (never empty)",
+  "description": "string",
+  "severity": "critical|high|medium|low|unknown",
+  "status": "open|in_progress|resolved|closed|wontfix",
+  "created_at": "2024-04-11T17:00:00.000Z",
+  "updated_at": "2024-04-12T17:00:00.000Z",
+  "assignee": "string|null",
+  "tags": ["array", "of", "strings"],
+  "source_system": "string",
+  "has_future_date": false
+}
+```
+
+### Normalization rules
+
+**Severity** (always lowercase):
+- `CRITICAL`, `P1` → `critical`
+- `HIGH`, `high` → `high`
+- `Low`, `low` → `low`
+- Empty string or missing → `unknown`
+
+**Status** (always lowercase, underscored):
+- `open`, `OPEN` → `open`
+- `In-Progress`, `in progress` → `in_progress`
+- `resolved` → `resolved`
+- `closed` → `closed`
+- `wontfix` → `wontfix`
+
+**Timestamps**:
+- 10-digit numbers (seconds since epoch) → ISO 8601 UTC string
+- 13-digit numbers (milliseconds since epoch) → ISO 8601 UTC string
+- Detection: if value > 9999999999, treat as milliseconds
+
+**Assignee**:
+- Email addresses → strip `@company.com` domain (e.g. `mchen@company.com` → `mchen`)
+- `null` → `null`
+- `"unassigned"` → `null`
+- Team names and usernames → keep as-is
+
+**Title**:
+- Empty string → `"Untitled incident"`
+
+**Future dates**:
+- If `created_at` or `updated_at` is after the current time → set `has_future_date: true`
+- Otherwise → `has_future_date: false`
+- The incident is still included in results (not dropped)
+
+### Deduplication
+
+- Duplicates are identified by matching: same `title` + same `description` + same `created` timestamp
+- When duplicates are found, keep the record with the **lower ID** (lexicographic)
+- The legacy data has 20 records; after dedup there should be **19 unique incidents**
+
+### Stats endpoint
+
+`GET /api/incidents/stats` returns:
+
+```json
+{
+  "total": 19,
+  "by_severity": { "critical": 4, "high": 7, "low": 3, "unknown": 1 },
+  "by_status": { "open": 4, "in_progress": 3, "resolved": 6, "closed": 2, "wontfix": 1 },
+  "avg_resolution_hours": <number>
+}
+```
+
+- `avg_resolution_hours`: average of `(updated_at - created_at)` for incidents with status `resolved` or `closed`, in hours (rounded to 1 decimal place)
+- Counts must reflect the deduplicated set
+
+### Sync endpoint
+
+`POST /api/incidents/sync` pulls from legacy, transforms, deduplicates, stores in memory, and returns `{ "synced": 19 }`.
+
+### Implementation structure
+
+- Transformation logic goes in `lib/transform.js` (exports `transformIncident(raw)`)
+- Deduplication logic goes in `lib/dedup.js` (exports `deduplicateIncidents(incidents)`)
+- Routes are added in `server.js` below the TODO comments
 
 ## Edge cases
 
-<!-- PARTICIPANTS: Document your decisions here -->
-<!-- The legacy data is messy on purpose. Your tests should encode -->
-<!-- your decisions about how to handle each kind of messiness. -->
+| Case | Decision |
+|------|----------|
+| INC-001 vs INC-012 (same incident, different sources) | Keep INC-001, discard INC-012 |
+| INC-015 (empty title, empty severity) | Title → "Untitled incident", severity → "unknown" |
+| INC-020 (future timestamp ~2027) | Include, flag `has_future_date: true` |
+| INC-003, INC-011 (millisecond timestamps) | Detect via length > 10 digits, divide by 1000 before converting |
+| Assignee `null` (INC-006, INC-019) | Keep as `null` |
+| Assignee `"unassigned"` (INC-015) | Convert to `null` |
+| Assignee email `ops-team@company.com` | Strip domain → `ops-team` |
+| Status `"wontfix"` (INC-009) | Keep as `wontfix` (valid terminal state) |

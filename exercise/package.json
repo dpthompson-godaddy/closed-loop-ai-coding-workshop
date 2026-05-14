@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "verify": "bash verify.sh",
-    "test": "node --test 'test/**/*.test.js'"
+    "test": "node --test test/transform.test.js test/dedup.test.js test/api.test.js"
   },
   "dependencies": {
     "express": "^5.1.0"

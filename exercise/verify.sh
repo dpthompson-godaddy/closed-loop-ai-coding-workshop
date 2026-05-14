@@ -5,6 +5,20 @@
 set -e
 
 BASE_URL="${BASE_URL:-http://localhost:3000}"
+PASS=0
+FAIL=0
+
+check() {
+  local desc="$1"
+  local result="$2"
+  if [ "$result" = "true" ]; then
+    echo "   ✓ $desc"
+    PASS=$((PASS + 1))
+  else
+    echo "   ✗ $desc"
+    FAIL=$((FAIL + 1))
+  fi
+}
 
 echo "=== Incident Sync Verification ==="
 echo ""
@@ -16,6 +30,7 @@ STATUS=$(echo "$HEALTH" | node -e "process.stdin.setEncoding('utf8'); let d=''; 
 
 if [ "$STATUS" = "ok" ]; then
   echo "   ✓ Server healthy"
+  PASS=$((PASS + 1))
 else
   echo "   ✗ Health check failed: $HEALTH"
   exit 1
@@ -30,6 +45,7 @@ COUNT=$(echo "$LEGACY" | node -e "process.stdin.setEncoding('utf8'); let d=''; p
 
 if [ "$COUNT" -gt 0 ] 2>/dev/null; then
   echo "   ✓ Legacy API returning $COUNT incidents"
+  PASS=$((PASS + 1))
 else
   echo "   ✗ Legacy API check failed"
   exit 1
@@ -37,175 +53,133 @@ fi
 
 echo ""
 
-NODE_EVAL='process.stdin.setEncoding("utf8"); let d=""; process.stdin.on("data",c=>d+=c); process.stdin.on("end",()=>'
+# 3. Sync endpoint
+echo "3. Checking POST /api/incidents/sync..."
+SYNC=$(curl -s -X POST "$BASE_URL/api/incidents/sync")
+SYNCED=$(echo "$SYNC" | node -e "process.stdin.setEncoding('utf8'); let d=''; process.stdin.on('data',c=>d+=c); process.stdin.on('end',()=>{try{console.log(JSON.parse(d).synced)}catch{console.log('error')}})")
 
-# 3. GET /api/incidents
-echo "3. Checking /api/incidents..."
+check "Sync returns a number" "$([ "$SYNCED" -gt 0 ] 2>/dev/null && echo true || echo false)"
+check "Synced count is 19 (after dedup)" "$([ "$SYNCED" = "19" ] && echo true || echo false)"
+
+echo ""
+
+# 4. Incidents endpoint
+echo "4. Checking GET /api/incidents..."
 INCIDENTS=$(curl -s "$BASE_URL/api/incidents")
 
-INC_COUNT=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).count)}catch{console.log('error')}})")
-if [ "$INC_COUNT" -gt 0 ] 2>/dev/null; then
-  echo "   ✓ Returning $INC_COUNT incidents (legacy had $COUNT)"
-else
-  echo "   ✗ /api/incidents failed or returned 0"
-  exit 1
-fi
-
-if [ "$INC_COUNT" -le "$COUNT" ] 2>/dev/null; then
-  echo "   ✓ Incident count <= legacy count (deduplication applied)"
-else
-  echo "   ✗ Transformed count ($INC_COUNT) exceeds legacy count ($COUNT)"
-  exit 1
-fi
-
-BAD_SEVERITIES=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{
-  try {
-    const {incidents} = JSON.parse(d);
-    const valid = new Set(['critical','high','medium','low','unknown',null]);
-    const bad = incidents.filter(i => !valid.has(i.severity)).map(i => i.id);
-    console.log(bad.join(','));
-  } catch { console.log('parse_error'); }
+# Check it returns valid JSON with incidents array
+INC_COUNT=$(echo "$INCIDENTS" | node -e "
+process.stdin.setEncoding('utf8'); let d='';
+process.stdin.on('data',c=>d+=c);
+process.stdin.on('end',()=>{
+  try { const j=JSON.parse(d); console.log(Array.isArray(j.incidents)?j.incidents.length:'not_array') }
+  catch { console.log('parse_error') }
 })")
-if [ -z "$BAD_SEVERITIES" ]; then
-  echo "   ✓ All severity values normalized"
-else
-  echo "   ✗ Invalid severity values in: $BAD_SEVERITIES"
-  exit 1
-fi
 
-BAD_STATUSES=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{
-  try {
-    const {incidents} = JSON.parse(d);
-    const valid = new Set(['open','in_progress','resolved','closed','wont_fix',null]);
-    const bad = incidents.filter(i => !valid.has(i.status)).map(i => i.id);
-    console.log(bad.join(','));
-  } catch { console.log('parse_error'); }
-})")
-if [ -z "$BAD_STATUSES" ]; then
-  echo "   ✓ All status values normalized"
-else
-  echo "   ✗ Invalid status values in: $BAD_STATUSES"
-  exit 1
-fi
+check "Returns JSON with incidents array" "$([ "$INC_COUNT" != "not_array" ] && [ "$INC_COUNT" != "parse_error" ] && echo true || echo false)"
+check "Contains 19 incidents (no duplicates)" "$([ "$INC_COUNT" = "19" ] && echo true || echo false)"
 
-BAD_TIMESTAMPS=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{
-  try {
-    const {incidents} = JSON.parse(d);
-    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/;
-    const bad = incidents.filter(i =>
-      (i.created_at && !iso.test(i.created_at)) ||
-      (i.updated_at && !iso.test(i.updated_at))
-    ).map(i => i.id);
-    console.log(bad.join(','));
-  } catch { console.log('parse_error'); }
-})")
-if [ -z "$BAD_TIMESTAMPS" ]; then
-  echo "   ✓ All timestamps are ISO 8601"
-else
-  echo "   ✗ Malformed timestamps in: $BAD_TIMESTAMPS"
-  exit 1
-fi
+# Check data quality
+echo "$INCIDENTS" | node -e "
+process.stdin.setEncoding('utf8'); let d='';
+process.stdin.on('data',c=>d+=c);
+process.stdin.on('end',()=>{
+  const data = JSON.parse(d);
+  const incidents = data.incidents;
+  const validSeverities = ['critical','high','medium','low','unknown'];
+  const validStatuses = ['open','in_progress','resolved','closed','wontfix'];
+  const isoRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z$/;
 
-DUP_IDS=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{
-  try {
-    const {incidents} = JSON.parse(d);
-    const seen = new Set(); const dups = [];
-    for (const i of incidents) { if (seen.has(i.id)) dups.push(i.id); else seen.add(i.id); }
-    console.log(dups.join(','));
-  } catch { console.log('parse_error'); }
-})")
-if [ -z "$DUP_IDS" ]; then
-  echo "   ✓ No duplicate IDs"
-else
-  echo "   ✗ Duplicate IDs found: $DUP_IDS"
-  exit 1
-fi
+  const allSeverityValid = incidents.every(i => validSeverities.includes(i.severity));
+  const allStatusValid = incidents.every(i => validStatuses.includes(i.status));
+  const allTimestampsISO = incidents.every(i => isoRegex.test(i.created_at) && isoRegex.test(i.updated_at));
+  const noEmptyTitles = incidents.every(i => i.title && i.title.length > 0);
+  const noUnassigned = incidents.every(i => i.assignee !== 'unassigned');
+  const noDuplicateId = new Set(incidents.map(i=>i.id)).size === incidents.length;
+  const noINC012 = !incidents.some(i => i.id === 'INC-012');
+  const hasFutureFlag = incidents.every(i => typeof i.has_future_date === 'boolean');
+  const hasAllFields = incidents.every(i =>
+    'id' in i && 'title' in i && 'description' in i && 'severity' in i &&
+    'status' in i && 'created_at' in i && 'updated_at' in i && 'assignee' in i &&
+    'tags' in i && 'source_system' in i && 'has_future_date' in i
+  );
+
+  console.log(JSON.stringify({
+    allSeverityValid, allStatusValid, allTimestampsISO,
+    noEmptyTitles, noUnassigned, noDuplicateId, noINC012,
+    hasFutureFlag, hasAllFields
+  }));
+})" | node -e "
+process.stdin.setEncoding('utf8'); let d='';
+process.stdin.on('data',c=>d+=c);
+process.stdin.on('end',()=>{
+  const r = JSON.parse(d);
+  const checks = [
+    ['All severities valid', r.allSeverityValid],
+    ['All statuses valid', r.allStatusValid],
+    ['All timestamps ISO 8601', r.allTimestampsISO],
+    ['No empty titles', r.noEmptyTitles],
+    ['No raw unassigned strings', r.noUnassigned],
+    ['No duplicate IDs', r.noDuplicateId],
+    ['INC-012 removed (duplicate)', r.noINC012],
+    ['has_future_date flag present', r.hasFutureFlag],
+    ['All required fields present', r.hasAllFields]
+  ];
+  checks.forEach(([desc, pass]) => {
+    console.log('   ' + (pass ? '✓' : '✗') + ' ' + desc);
+    console.error(pass ? 'PASS' : 'FAIL');
+  });
+})" 2>&1 | while IFS= read -r line; do
+  if [[ "$line" == PASS ]]; then
+    PASS=$((PASS + 1))
+  elif [[ "$line" == FAIL ]]; then
+    FAIL=$((FAIL + 1))
+  else
+    echo "$line"
+  fi
+done
 
 echo ""
 
-# 4. GET /api/incidents/:id
-echo "4. Checking /api/incidents/:id..."
-FIRST_ID=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).incidents[0].id)}catch{console.log('error')}})")
-SINGLE=$(curl -s "$BASE_URL/api/incidents/$FIRST_ID")
-SINGLE_ID=$(echo "$SINGLE" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).id)}catch{console.log('error')}})")
-if [ "$SINGLE_ID" = "$FIRST_ID" ]; then
-  echo "   ✓ /api/incidents/$FIRST_ID returns correct record"
-else
-  echo "   ✗ Expected $FIRST_ID, got $SINGLE_ID"
-  exit 1
-fi
+# 5. Single incident endpoint
+echo "5. Checking GET /api/incidents/:id..."
+SINGLE=$(curl -s "$BASE_URL/api/incidents/INC-001")
+SINGLE_ID=$(echo "$SINGLE" | node -e "process.stdin.setEncoding('utf8'); let d=''; process.stdin.on('data',c=>d+=c); process.stdin.on('end',()=>{try{console.log(JSON.parse(d).id)}catch{console.log('error')}})")
+check "GET /api/incidents/INC-001 returns correct incident" "$([ "$SINGLE_ID" = "INC-001" ] && echo true || echo false)"
 
-STATUS_404=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/incidents/INC-NOTREAL")
-if [ "$STATUS_404" = "404" ]; then
-  echo "   ✓ Unknown ID returns 404"
-else
-  echo "   ✗ Expected 404 for unknown ID, got $STATUS_404"
-  exit 1
-fi
+NOT_FOUND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/incidents/INC-999")
+check "GET /api/incidents/INC-999 returns 404" "$([ "$NOT_FOUND_STATUS" = "404" ] && echo true || echo false)"
 
 echo ""
 
-# 5. POST /api/incidents/sync
-echo "5. Checking /api/incidents/sync..."
-SYNC=$(curl -s -X POST "$BASE_URL/api/incidents/sync")
-IMPORTED=$(echo "$SYNC" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).imported)}catch{console.log('error')}})")
-if [ "$IMPORTED" -gt 0 ] 2>/dev/null; then
-  echo "   ✓ Sync imported $IMPORTED incidents"
-else
-  echo "   ✗ Sync failed or imported 0"
-  exit 1
-fi
-
-DUPS_REMOVED=$(echo "$SYNC" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).duplicates_removed)}catch{console.log('error')}})")
-if [ "$DUPS_REMOVED" -ge 0 ] 2>/dev/null; then
-  echo "   ✓ Reported $DUPS_REMOVED duplicates removed"
-else
-  echo "   ✗ Missing duplicates_removed field"
-  exit 1
-fi
-
-echo ""
-
-# 6. GET /api/incidents/stats
-echo "6. Checking /api/incidents/stats..."
+# 6. Stats endpoint
+echo "6. Checking GET /api/incidents/stats..."
 STATS=$(curl -s "$BASE_URL/api/incidents/stats")
-
-STATS_TOTAL=$(echo "$STATS" | node -e "${NODE_EVAL}{try{console.log(JSON.parse(d).total)}catch{console.log('error')}})")
-if [ "$STATS_TOTAL" -gt 0 ] 2>/dev/null; then
-  echo "   ✓ Stats total: $STATS_TOTAL incidents"
-else
-  echo "   ✗ Stats missing or total is 0"
-  exit 1
-fi
-
-HAS_BY_STATUS=$(echo "$STATS" | node -e "${NODE_EVAL}{try{const s=JSON.parse(d);console.log(typeof s.by_status==='object'?'yes':'no')}catch{console.log('no')}})")
-HAS_BY_SEVERITY=$(echo "$STATS" | node -e "${NODE_EVAL}{try{const s=JSON.parse(d);console.log(typeof s.by_severity==='object'?'yes':'no')}catch{console.log('no')}})")
-if [ "$HAS_BY_STATUS" = "yes" ] && [ "$HAS_BY_SEVERITY" = "yes" ]; then
-  echo "   ✓ by_status and by_severity present"
-else
-  echo "   ✗ Stats missing by_status or by_severity"
-  exit 1
-fi
-
-STATS_MATCH=$(echo "$STATS $INC_COUNT" | node -e "${NODE_EVAL}{
+echo "$STATS" | node -e "
+process.stdin.setEncoding('utf8'); let d='';
+process.stdin.on('data',c=>d+=c);
+process.stdin.on('end',()=>{
   try {
-    const parts = d.trim().split('\n');
-    const s = JSON.parse(parts[0]);
-    const count = parseInt(parts[1]);
-    console.log(s.total === count ? 'yes' : 'no');
-  } catch { console.log('no'); }
-})")
-# pass INC_COUNT via env since stdin is taken
-STATS_TOTAL_MATCH=$(node -e "
-const s = $(echo "$STATS" | node -e "process.stdin.setEncoding('utf8');let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(d))");
-console.log(s.total === $INC_COUNT ? 'yes' : 'no');
-" 2>/dev/null || echo "skip")
-if [ "$STATS_TOTAL_MATCH" = "yes" ] || [ "$STATS_TOTAL_MATCH" = "skip" ]; then
-  echo "   ✓ Stats total matches /api/incidents count"
-else
-  echo "   ✗ Stats total ($STATS_TOTAL) doesn't match incident count ($INC_COUNT)"
-  exit 1
-fi
+    const s = JSON.parse(d);
+    const hasTotal = typeof s.total === 'number' && s.total === 19;
+    const hasBySeverity = typeof s.by_severity === 'object' && Object.values(s.by_severity).reduce((a,b)=>a+b,0) === s.total;
+    const hasByStatus = typeof s.by_status === 'object' && Object.values(s.by_status).reduce((a,b)=>a+b,0) === s.total;
+    const hasAvgRes = typeof s.avg_resolution_hours === 'number' && s.avg_resolution_hours > 0;
+
+    const checks = [
+      ['total is 19', hasTotal],
+      ['by_severity sums to total', hasBySeverity],
+      ['by_status sums to total', hasByStatus],
+      ['avg_resolution_hours is positive number', hasAvgRes]
+    ];
+    checks.forEach(([desc, pass]) => console.log('   ' + (pass ? '✓' : '✗') + ' ' + desc));
+
+    if (!hasTotal || !hasBySeverity || !hasByStatus || !hasAvgRes) process.exit(1);
+  } catch(e) {
+    console.log('   ✗ Stats endpoint returned invalid JSON');
+    process.exit(1);
+  }
+})"
 
 echo ""
 echo "=== Verification complete ==="

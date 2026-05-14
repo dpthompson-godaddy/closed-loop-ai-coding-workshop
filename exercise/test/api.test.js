@@ -1,161 +1,179 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.NODE_ENV = 'test';
-const { app } = await import('../server.js');
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 
-let server;
-let base;
-
-before(() => new Promise(resolve => {
-  server = app.listen(0, () => {
-    base = `http://localhost:${server.address().port}`;
-    resolve();
-  });
-}));
-
-after(() => new Promise(resolve => server.close(resolve)));
-
-async function get(path) {
-  const res = await fetch(`${base}${path}`);
-  return { status: res.status, body: await res.json() };
+async function fetchJSON(path, options = {}) {
+  const res = await fetch(`${BASE_URL}${path}`, options);
+  return { status: res.status, data: await res.json() };
 }
 
-async function post(path) {
-  const res = await fetch(`${base}${path}`, { method: 'POST' });
-  return { status: res.status, body: await res.json() };
-}
+describe('API integration tests', () => {
+  const VALID_SEVERITIES = ['critical', 'high', 'medium', 'low', 'unknown'];
+  const VALID_STATUSES = ['open', 'in_progress', 'resolved', 'closed', 'wontfix'];
+  const ISO_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z$/;
 
-describe('GET /api/incidents', () => {
-  it('returns 200 with count and incidents array', async () => {
-    const { status, body } = await get('/api/incidents');
-    assert.equal(status, 200);
-    assert.ok(Array.isArray(body.incidents));
-    assert.equal(body.count, body.incidents.length);
+  describe('POST /api/incidents/sync', () => {
+    it('triggers sync and returns synced count', async () => {
+      const { status, data } = await fetchJSON('/api/incidents/sync', { method: 'POST' });
+      assert.equal(status, 200);
+      assert.equal(typeof data.synced, 'number');
+      assert.equal(data.synced, 19);
+    });
   });
 
-  it('count is less than legacy (deduplication applied)', async () => {
-    const { body: legacy } = await get('/api/legacy/incidents');
-    const { body } = await get('/api/incidents');
-    assert.ok(body.count < legacy.count);
+  describe('GET /api/incidents', () => {
+    it('returns JSON with incidents array', async () => {
+      const { status, data } = await fetchJSON('/api/incidents');
+      assert.equal(status, 200);
+      assert.ok(Array.isArray(data.incidents));
+    });
+
+    it('returns 19 unique incidents (no duplicates)', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      assert.equal(data.incidents.length, 19);
+      const ids = data.incidents.map(i => i.id);
+      assert.equal(new Set(ids).size, 19);
+    });
+
+    it('all severity values are from the valid set', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      for (const incident of data.incidents) {
+        assert.ok(VALID_SEVERITIES.includes(incident.severity),
+          `Invalid severity "${incident.severity}" on ${incident.id}`);
+      }
+    });
+
+    it('all status values are from the valid set', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      for (const incident of data.incidents) {
+        assert.ok(VALID_STATUSES.includes(incident.status),
+          `Invalid status "${incident.status}" on ${incident.id}`);
+      }
+    });
+
+    it('all timestamps are ISO 8601 format', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      for (const incident of data.incidents) {
+        assert.match(incident.created_at, ISO_REGEX,
+          `Invalid created_at "${incident.created_at}" on ${incident.id}`);
+        assert.match(incident.updated_at, ISO_REGEX,
+          `Invalid updated_at "${incident.updated_at}" on ${incident.id}`);
+      }
+    });
+
+    it('no incidents have empty titles', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      for (const incident of data.incidents) {
+        assert.ok(incident.title.length > 0,
+          `Empty title on ${incident.id}`);
+      }
+    });
+
+    it('all incidents have the expected fields', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      const requiredFields = ['id', 'title', 'description', 'severity', 'status',
+        'created_at', 'updated_at', 'assignee', 'tags', 'source_system', 'has_future_date'];
+      for (const incident of data.incidents) {
+        for (const field of requiredFields) {
+          assert.ok(field in incident, `Missing field "${field}" on ${incident.id}`);
+        }
+      }
+    });
+
+    it('has_future_date is true only for future-dated incidents', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      const futureIncidents = data.incidents.filter(i => i.has_future_date);
+      assert.ok(futureIncidents.length >= 1, 'Expected at least one future-dated incident');
+      for (const incident of futureIncidents) {
+        const created = new Date(incident.created_at);
+        const updated = new Date(incident.updated_at);
+        const now = new Date();
+        assert.ok(created > now || updated > now,
+          `${incident.id} flagged as future but dates are in the past`);
+      }
+    });
+
+    it('assignee is string or null (never "unassigned")', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      for (const incident of data.incidents) {
+        assert.ok(incident.assignee === null || typeof incident.assignee === 'string',
+          `Invalid assignee type on ${incident.id}`);
+        assert.notEqual(incident.assignee, 'unassigned',
+          `Assignee should not be "unassigned" on ${incident.id}`);
+      }
+    });
+
+    it('INC-012 (the duplicate) is not in the response', async () => {
+      const { data } = await fetchJSON('/api/incidents');
+      const ids = data.incidents.map(i => i.id);
+      assert.ok(!ids.includes('INC-012'), 'INC-012 should be removed as a duplicate of INC-001');
+    });
   });
 
-  it('all severity values are from the canonical set', async () => {
-    const { body } = await get('/api/incidents');
-    const valid = new Set(['critical', 'high', 'medium', 'low', 'unknown', null]);
-    for (const inc of body.incidents) {
-      assert.ok(valid.has(inc.severity), `unexpected severity "${inc.severity}" on ${inc.id}`);
-    }
+  describe('GET /api/incidents/:id', () => {
+    it('returns a single incident by ID', async () => {
+      const { status, data } = await fetchJSON('/api/incidents/INC-001');
+      assert.equal(status, 200);
+      assert.equal(data.id, 'INC-001');
+      assert.equal(data.severity, 'critical');
+    });
+
+    it('returns 404 for nonexistent ID', async () => {
+      const { status } = await fetchJSON('/api/incidents/INC-999');
+      assert.equal(status, 404);
+    });
+
+    it('returns 404 for the removed duplicate INC-012', async () => {
+      const { status } = await fetchJSON('/api/incidents/INC-012');
+      assert.equal(status, 404);
+    });
   });
 
-  it('all status values are from the canonical set', async () => {
-    const { body } = await get('/api/incidents');
-    const valid = new Set(['open', 'in_progress', 'resolved', 'closed', 'wont_fix', null]);
-    for (const inc of body.incidents) {
-      assert.ok(valid.has(inc.status), `unexpected status "${inc.status}" on ${inc.id}`);
-    }
-  });
+  describe('GET /api/incidents/stats', () => {
+    it('returns expected shape', async () => {
+      const { status, data } = await fetchJSON('/api/incidents/stats');
+      assert.equal(status, 200);
+      assert.equal(typeof data.total, 'number');
+      assert.equal(typeof data.by_severity, 'object');
+      assert.equal(typeof data.by_status, 'object');
+      assert.equal(typeof data.avg_resolution_hours, 'number');
+    });
 
-  it('all timestamps are ISO 8601', async () => {
-    const { body } = await get('/api/incidents');
-    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/;
-    for (const inc of body.incidents) {
-      if (inc.created_at) assert.match(inc.created_at, iso, `bad created_at on ${inc.id}`);
-      if (inc.updated_at) assert.match(inc.updated_at, iso, `bad updated_at on ${inc.id}`);
-    }
-  });
+    it('total matches incident count', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      assert.equal(stats.total, 19);
+    });
 
-  it('no duplicate IDs', async () => {
-    const { body } = await get('/api/incidents');
-    const ids = body.incidents.map(i => i.id);
-    assert.equal(ids.length, new Set(ids).size);
-  });
-});
+    it('by_severity counts sum to total', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      const sum = Object.values(stats.by_severity).reduce((a, b) => a + b, 0);
+      assert.equal(sum, stats.total);
+    });
 
-describe('GET /api/incidents/:id', () => {
-  it('returns the correct incident', async () => {
-    const { status, body } = await get('/api/incidents/INC-001');
-    assert.equal(status, 200);
-    assert.equal(body.id, 'INC-001');
-  });
+    it('by_status counts sum to total', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      const sum = Object.values(stats.by_status).reduce((a, b) => a + b, 0);
+      assert.equal(sum, stats.total);
+    });
 
-  it('returns normalized fields', async () => {
-    const { body } = await get('/api/incidents/INC-001');
-    assert.equal(body.severity, 'critical');
-    assert.equal(body.status, 'resolved');
-    assert.match(body.created_at, /^\d{4}-\d{2}-\d{2}T/);
-  });
+    it('by_severity only contains valid keys', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      for (const key of Object.keys(stats.by_severity)) {
+        assert.ok(VALID_SEVERITIES.includes(key), `Unexpected severity key: ${key}`);
+      }
+    });
 
-  it('returns 404 for unknown ID', async () => {
-    const { status, body } = await get('/api/incidents/INC-NOTREAL');
-    assert.equal(status, 404);
-    assert.ok(body.error);
-  });
+    it('by_status only contains valid keys', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      for (const key of Object.keys(stats.by_status)) {
+        assert.ok(VALID_STATUSES.includes(key), `Unexpected status key: ${key}`);
+      }
+    });
 
-  it('/stats is not treated as an id', async () => {
-    const { status } = await get('/api/incidents/stats');
-    assert.equal(status, 200);
-  });
-});
-
-describe('POST /api/incidents/sync', () => {
-  it('returns 200 with sync summary', async () => {
-    const { status, body } = await post('/api/incidents/sync');
-    assert.equal(status, 200);
-    assert.ok(body.synced_at);
-    assert.ok(typeof body.total_legacy === 'number');
-    assert.ok(typeof body.duplicates_removed === 'number');
-    assert.ok(typeof body.imported === 'number');
-  });
-
-  it('imported count equals transformed incident count', async () => {
-    const { body: sync } = await post('/api/incidents/sync');
-    const { body: incidents } = await get('/api/incidents');
-    assert.equal(sync.imported, incidents.count);
-  });
-
-  it('total_legacy - duplicates_removed = imported', async () => {
-    const { body } = await post('/api/incidents/sync');
-    assert.equal(body.total_legacy - body.duplicates_removed, body.imported);
-  });
-
-  it('synced_at is a valid ISO timestamp', async () => {
-    const { body } = await post('/api/incidents/sync');
-    assert.doesNotThrow(() => new Date(body.synced_at).toISOString());
-  });
-});
-
-describe('GET /api/incidents/stats', () => {
-  it('returns 200 with total, by_status, by_severity', async () => {
-    const { status, body } = await get('/api/incidents/stats');
-    assert.equal(status, 200);
-    assert.ok(typeof body.total === 'number');
-    assert.ok(typeof body.by_status === 'object');
-    assert.ok(typeof body.by_severity === 'object');
-  });
-
-  it('total matches /api/incidents count', async () => {
-    const [{ body: stats }, { body: list }] = await Promise.all([
-      get('/api/incidents/stats'),
-      get('/api/incidents'),
-    ]);
-    assert.equal(stats.total, list.count);
-  });
-
-  it('by_status counts sum to total', async () => {
-    const { body } = await get('/api/incidents/stats');
-    const sum = Object.values(body.by_status).reduce((a, b) => a + b, 0);
-    assert.equal(sum, body.total);
-  });
-
-  it('by_severity counts sum to total', async () => {
-    const { body } = await get('/api/incidents/stats');
-    const sum = Object.values(body.by_severity).reduce((a, b) => a + b, 0);
-    assert.equal(sum, body.total);
-  });
-
-  it('avg_resolution_hours is a number or null', async () => {
-    const { body } = await get('/api/incidents/stats');
-    assert.ok(body.avg_resolution_hours === null || typeof body.avg_resolution_hours === 'number');
+    it('avg_resolution_hours is a positive number', async () => {
+      const { data: stats } = await fetchJSON('/api/incidents/stats');
+      assert.ok(stats.avg_resolution_hours > 0, 'avg_resolution_hours should be positive');
+    });
   });
 });

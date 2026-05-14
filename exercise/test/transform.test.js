@@ -1,113 +1,189 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTimestamp, transformIncident, deduplicateIncidents } from '../lib/transform.js';
-
-describe('normalizeTimestamp', () => {
-  it('returns null for falsy input', () => {
-    assert.equal(normalizeTimestamp(0), null);
-    assert.equal(normalizeTimestamp(null), null);
-    assert.equal(normalizeTimestamp(undefined), null);
-  });
-
-  it('handles unix seconds', () => {
-    assert.equal(normalizeTimestamp(1712847600), '2024-04-11T15:00:00.000');
-  });
-
-  it('handles unix milliseconds', () => {
-    assert.equal(normalizeTimestamp(1713452400000), '2024-04-18T15:00:00.000');
-  });
-});
+import { transformIncident } from '../lib/transform.js';
 
 describe('transformIncident', () => {
-  const base = {
-    id: 'INC-001',
+  const baseRecord = {
+    id: 'INC-099',
     title: 'Test incident',
-    description: 'Something broke',
-    severity: 'CRITICAL',
-    status: 'In-Progress',
+    description: 'A test description',
+    severity: 'HIGH',
+    status: 'open',
     created: 1712847600,
     updated: 1712934000,
-    assignee: 'user@example.com',
-    tags: ['api'],
-    source_system: 'pagerduty',
+    assignee: 'testuser',
+    tags: ['test'],
+    source_system: 'pagerduty'
   };
 
-  it('normalizes severity to lowercase canonical form', () => {
-    assert.equal(transformIncident({ ...base, severity: 'CRITICAL' }).severity, 'critical');
-    assert.equal(transformIncident({ ...base, severity: 'HIGH' }).severity, 'high');
-    assert.equal(transformIncident({ ...base, severity: 'high' }).severity, 'high');
-    assert.equal(transformIncident({ ...base, severity: 'P1' }).severity, 'critical');
-    assert.equal(transformIncident({ ...base, severity: 'Low' }).severity, 'low');
-    assert.equal(transformIncident({ ...base, severity: '' }).severity, null);
-    assert.equal(transformIncident({ ...base, severity: 'bogus' }).severity, null);
+  describe('severity normalization', () => {
+    it('maps CRITICAL to critical', () => {
+      const result = transformIncident({ ...baseRecord, severity: 'CRITICAL' });
+      assert.equal(result.severity, 'critical');
+    });
+
+    it('maps P1 to critical', () => {
+      const result = transformIncident({ ...baseRecord, severity: 'P1' });
+      assert.equal(result.severity, 'critical');
+    });
+
+    it('maps HIGH to high', () => {
+      const result = transformIncident({ ...baseRecord, severity: 'HIGH' });
+      assert.equal(result.severity, 'high');
+    });
+
+    it('maps high to high', () => {
+      const result = transformIncident({ ...baseRecord, severity: 'high' });
+      assert.equal(result.severity, 'high');
+    });
+
+    it('maps Low to low', () => {
+      const result = transformIncident({ ...baseRecord, severity: 'Low' });
+      assert.equal(result.severity, 'low');
+    });
+
+    it('maps empty string to unknown', () => {
+      const result = transformIncident({ ...baseRecord, severity: '' });
+      assert.equal(result.severity, 'unknown');
+    });
   });
 
-  it('normalizes status', () => {
-    assert.equal(transformIncident({ ...base, status: 'In-Progress' }).status, 'in_progress');
-    assert.equal(transformIncident({ ...base, status: 'in progress' }).status, 'in_progress');
-    assert.equal(transformIncident({ ...base, status: 'OPEN' }).status, 'open');
-    assert.equal(transformIncident({ ...base, status: 'wontfix' }).status, 'wont_fix');
-    assert.equal(transformIncident({ ...base, status: 'resolved' }).status, 'resolved');
-    assert.equal(transformIncident({ ...base, status: 'closed' }).status, 'closed');
+  describe('status normalization', () => {
+    it('maps open to open', () => {
+      const result = transformIncident({ ...baseRecord, status: 'open' });
+      assert.equal(result.status, 'open');
+    });
+
+    it('maps OPEN to open', () => {
+      const result = transformIncident({ ...baseRecord, status: 'OPEN' });
+      assert.equal(result.status, 'open');
+    });
+
+    it('maps In-Progress to in_progress', () => {
+      const result = transformIncident({ ...baseRecord, status: 'In-Progress' });
+      assert.equal(result.status, 'in_progress');
+    });
+
+    it('maps "in progress" to in_progress', () => {
+      const result = transformIncident({ ...baseRecord, status: 'in progress' });
+      assert.equal(result.status, 'in_progress');
+    });
+
+    it('maps resolved to resolved', () => {
+      const result = transformIncident({ ...baseRecord, status: 'resolved' });
+      assert.equal(result.status, 'resolved');
+    });
+
+    it('maps closed to closed', () => {
+      const result = transformIncident({ ...baseRecord, status: 'closed' });
+      assert.equal(result.status, 'closed');
+    });
+
+    it('maps wontfix to wontfix', () => {
+      const result = transformIncident({ ...baseRecord, status: 'wontfix' });
+      assert.equal(result.status, 'wontfix');
+    });
   });
 
-  it('converts timestamps to ISO 8601 without Z suffix', () => {
-    const result = transformIncident(base);
-    assert.match(result.created_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
-    assert.match(result.updated_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
+  describe('timestamp conversion', () => {
+    it('converts 10-digit seconds to ISO 8601', () => {
+      const result = transformIncident({ ...baseRecord, created: 1712847600, updated: 1712934000 });
+      assert.equal(result.created_at, new Date(1712847600 * 1000).toISOString());
+      assert.equal(result.updated_at, new Date(1712934000 * 1000).toISOString());
+    });
+
+    it('converts 13-digit milliseconds to ISO 8601', () => {
+      const result = transformIncident({ ...baseRecord, created: 1713452400000, updated: 1713538800000 });
+      assert.equal(result.created_at, new Date(1713452400000).toISOString());
+      assert.equal(result.updated_at, new Date(1713538800000).toISOString());
+    });
+
+    it('flags future dates with has_future_date: true', () => {
+      const futureTimestamp = Math.floor(Date.now() / 1000) + 86400 * 365;
+      const result = transformIncident({ ...baseRecord, created: futureTimestamp });
+      assert.equal(result.has_future_date, true);
+    });
+
+    it('sets has_future_date: false for past dates', () => {
+      const result = transformIncident({ ...baseRecord, created: 1712847600, updated: 1712934000 });
+      assert.equal(result.has_future_date, false);
+    });
   });
 
-  it('converts millisecond timestamps correctly', () => {
-    const result = transformIncident({ ...base, created: 1713452400000 });
-    assert.equal(result.created_at, '2024-04-18T15:00:00.000');
+  describe('assignee normalization', () => {
+    it('strips @company.com from email addresses', () => {
+      const result = transformIncident({ ...baseRecord, assignee: 'mchen@company.com' });
+      assert.equal(result.assignee, 'mchen');
+    });
+
+    it('strips @company.com from team emails', () => {
+      const result = transformIncident({ ...baseRecord, assignee: 'ops-team@company.com' });
+      assert.equal(result.assignee, 'ops-team');
+    });
+
+    it('keeps plain usernames as-is', () => {
+      const result = transformIncident({ ...baseRecord, assignee: 'jlee' });
+      assert.equal(result.assignee, 'jlee');
+    });
+
+    it('keeps team names as-is', () => {
+      const result = transformIncident({ ...baseRecord, assignee: 'frontend-team' });
+      assert.equal(result.assignee, 'frontend-team');
+    });
+
+    it('converts null to null', () => {
+      const result = transformIncident({ ...baseRecord, assignee: null });
+      assert.equal(result.assignee, null);
+    });
+
+    it('converts "unassigned" to null', () => {
+      const result = transformIncident({ ...baseRecord, assignee: 'unassigned' });
+      assert.equal(result.assignee, null);
+    });
   });
 
-  it('maps empty title to null', () => {
-    assert.equal(transformIncident({ ...base, title: '' }).title, null);
+  describe('title handling', () => {
+    it('keeps non-empty titles', () => {
+      const result = transformIncident({ ...baseRecord, title: 'Real title' });
+      assert.equal(result.title, 'Real title');
+    });
+
+    it('replaces empty title with "Untitled incident"', () => {
+      const result = transformIncident({ ...baseRecord, title: '' });
+      assert.equal(result.title, 'Untitled incident');
+    });
   });
 
-  it('maps "unassigned" assignee to null', () => {
-    assert.equal(transformIncident({ ...base, assignee: 'unassigned' }).assignee, null);
-    assert.equal(transformIncident({ ...base, assignee: null }).assignee, null);
-  });
+  describe('output schema', () => {
+    it('returns all expected fields', () => {
+      const result = transformIncident(baseRecord);
+      assert.ok('id' in result);
+      assert.ok('title' in result);
+      assert.ok('description' in result);
+      assert.ok('severity' in result);
+      assert.ok('status' in result);
+      assert.ok('created_at' in result);
+      assert.ok('updated_at' in result);
+      assert.ok('assignee' in result);
+      assert.ok('tags' in result);
+      assert.ok('source_system' in result);
+      assert.ok('has_future_date' in result);
+    });
 
-  it('defaults tags to empty array when missing', () => {
-    const result = transformIncident({ ...base, tags: undefined });
-    assert.deepEqual(result.tags, []);
-  });
+    it('does not include raw timestamp fields', () => {
+      const result = transformIncident(baseRecord);
+      assert.equal('created' in result, false);
+      assert.equal('updated' in result, false);
+    });
 
-  it('preserves id, description, tags, and source', () => {
-    const result = transformIncident(base);
-    assert.equal(result.id, 'INC-001');
-    assert.equal(result.description, 'Something broke');
-    assert.deepEqual(result.tags, ['api']);
-    assert.equal(result.source, 'pagerduty');
-  });
-});
+    it('preserves tags array', () => {
+      const result = transformIncident({ ...baseRecord, tags: ['a', 'b'] });
+      assert.deepEqual(result.tags, ['a', 'b']);
+    });
 
-describe('deduplicateIncidents', () => {
-  const a = { id: 'INC-001', title: 'Foo', description: 'Bar' };
-  const b = { id: 'INC-002', title: 'Baz', description: 'Qux' };
-  const dupA = { id: 'INC-003', title: 'Foo', description: 'Bar' };
-
-  it('removes records with identical title+description', () => {
-    const result = deduplicateIncidents([a, b, dupA]);
-    assert.equal(result.length, 2);
-    assert.equal(result[0].id, 'INC-001');
-    assert.equal(result[1].id, 'INC-002');
-  });
-
-  it('keeps first occurrence', () => {
-    const result = deduplicateIncidents([dupA, a]);
-    assert.equal(result[0].id, 'INC-003');
-  });
-
-  it('returns all records when none are duplicates', () => {
-    const result = deduplicateIncidents([a, b]);
-    assert.equal(result.length, 2);
-  });
-
-  it('returns empty array for empty input', () => {
-    assert.deepEqual(deduplicateIncidents([]), []);
+    it('preserves source_system', () => {
+      const result = transformIncident({ ...baseRecord, source_system: 'datadog' });
+      assert.equal(result.source_system, 'datadog');
+    });
   });
 });
