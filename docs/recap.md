@@ -184,3 +184,28 @@ A good implementation prompt is short because the scaffolding does the heavy lif
 > Read the Jira ticket AUTH-22882 for requirements. The legacy data is at `/api/legacy/incidents`. Acceptance criteria and verification steps are in CLAUDE.md. Build the sync service and make all tests pass.
 
 That's it. The prompt points to the sources. CLAUDE.md handles verification. Tests define correctness. The agent has everything it needs.
+
+---
+
+## Additional Resources
+
+### Tech Radar / Technical Documentation Library (TDL)
+
+- **Claude Code Tool** — Terminal-based AI coding assistant. [https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/claude](https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/claude)
+- **Agentic Coding Technique** — Disciplined approach to AI-assisted development with guardrails for quality and security. [https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/](https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/)
+- **Agent Skills Repository** — SKILL.md files that give AI assistants GoDaddy-specific knowledge. [https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/agent-skills/](https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/agent-skills/)
+
+### Slack
+
+- **[#claude-code-development](https://godaddy.enterprise.slack.com/archives/C08SL5SGRL1)** — Channel for discussions and collaboration around Claude Code development.
+
+### External References
+
+- **Claude Code CLI Reference:** [https://code.claude.com/docs/en/cli-reference](https://code.claude.com/docs/en/cli-reference)
+- **Claude Code Best Practices Guide:** [https://www.anthropic.com/engineering/claude-code-best-practices](https://www.anthropic.com/engineering/claude-code-best-practices)
+- **Scaling Agentic Coding Across Your Organization (PDF):** [https://resources.anthropic.com/hubfs/Scaling%20agentic%20coding%20across%20your%20organization.pdf](https://resources.anthropic.com/hubfs/Scaling%20agentic%20coding%20across%20your%20organization.pdf)
+- **Claude Code in Action Course:** [https://anthropic.skilljar.com/claude-code-in-action](https://anthropic.skilljar.com/claude-code-in-action)
+
+### Policy
+
+- **Acceptable Use of Generative AI Tools** — GoDaddy's policy outlining guidelines for the responsible use of generative AI tools. [https://godaddy.service-now.com/now/nav/ui/classic/params/target/kb_view.do%3Fsys_kb_id%3D06269f2f3bb87690b000f4cc73e45ade](https://godaddy.service-now.com/now/nav/ui/classic/params/target/kb_view.do%3Fsys_kb_id%3D06269f2f3bb87690b000f4cc73e45ade)
