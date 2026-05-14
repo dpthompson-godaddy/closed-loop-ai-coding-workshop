@@ -91,7 +91,7 @@ fi
 BAD_TIMESTAMPS=$(echo "$INCIDENTS" | node -e "${NODE_EVAL}{
   try {
     const {incidents} = JSON.parse(d);
-    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/;
     const bad = incidents.filter(i =>
       (i.created_at && !iso.test(i.created_at)) ||
       (i.updated_at && !iso.test(i.updated_at))

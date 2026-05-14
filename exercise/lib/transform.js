@@ -16,7 +16,7 @@ const STATUS_MAP = {
 export function normalizeTimestamp(value) {
   if (!value) return null;
   const seconds = value > 1e11 ? value / 1000 : value;
-  return new Date(seconds * 1000).toISOString();
+  return new Date(seconds * 1000).toISOString().replace('Z', '');
 }
 
 export function transformIncident(raw) {

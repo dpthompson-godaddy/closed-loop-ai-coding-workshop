@@ -58,7 +58,7 @@ describe('GET /api/incidents', () => {
 
   it('all timestamps are ISO 8601', async () => {
     const { body } = await get('/api/incidents');
-    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/;
     for (const inc of body.incidents) {
       if (inc.created_at) assert.match(inc.created_at, iso, `bad created_at on ${inc.id}`);
       if (inc.updated_at) assert.match(inc.updated_at, iso, `bad updated_at on ${inc.id}`);

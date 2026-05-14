@@ -10,11 +10,11 @@ describe('normalizeTimestamp', () => {
   });
 
   it('handles unix seconds', () => {
-    assert.equal(normalizeTimestamp(1712847600), '2024-04-11T15:00:00.000Z');
+    assert.equal(normalizeTimestamp(1712847600), '2024-04-11T15:00:00.000');
   });
 
   it('handles unix milliseconds', () => {
-    assert.equal(normalizeTimestamp(1713452400000), '2024-04-18T15:00:00.000Z');
+    assert.equal(normalizeTimestamp(1713452400000), '2024-04-18T15:00:00.000');
   });
 });
 
@@ -51,15 +51,15 @@ describe('transformIncident', () => {
     assert.equal(transformIncident({ ...base, status: 'closed' }).status, 'closed');
   });
 
-  it('converts timestamps to ISO 8601', () => {
+  it('converts timestamps to ISO 8601 without Z suffix', () => {
     const result = transformIncident(base);
-    assert.match(result.created_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-    assert.match(result.updated_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    assert.match(result.created_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
+    assert.match(result.updated_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
   });
 
   it('converts millisecond timestamps correctly', () => {
     const result = transformIncident({ ...base, created: 1713452400000 });
-    assert.equal(result.created_at, '2024-04-18T15:00:00.000Z');
+    assert.equal(result.created_at, '2024-04-18T15:00:00.000');
   });
 
   it('maps empty title to null', () => {
