@@ -6,6 +6,12 @@ Complete these before the session — we won't have time to troubleshoot setup d
 
 Follow the gocode setup guide: https://tdl.gdcorp.tools/docs/products/ai/agentic-coding/claude/how-to-set-up-claude-code
 
+> **Note for Windows Users:**
+>
+> It is recommended to install Claude in WSL.
+>
+> WSL Setup guide: https://godaddy-corp.atlassian.net/wiki/spaces/DCENG/pages/4391076850/Initial+Setup
+
 ## 2. GitHub CLI auth
 
 ```bash
@@ -26,6 +32,10 @@ If you're already using SSH for Git authentication, you can instead use the belo
 ```bash
 git clone git@github.com:gdcorp-engineering/closed-loop-ai-coding-workshop.git
 ```
+
+### Setup NodeJS if needed
+
+Setup guide for NodeJS for NPM commands: https://tdl.gdcorp.tools/docs/products/frameworks-languages/programming-languages/nodejs/ht-install-nodejs
 
 ### Navigate and setup
 ```bash
