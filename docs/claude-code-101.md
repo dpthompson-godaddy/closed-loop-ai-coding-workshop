@@ -89,7 +89,7 @@ A markdown file that gives Claude **standing instructions** for your project. Lo
 # CLAUDE.md
 
 ## Build & test
-- `npm install` to set up
+- `npm ci` to set up
 - `npm run dev` starts the dev server on :3000
 - `npm test` — all tests must pass
 

@@ -416,9 +416,9 @@ Close with: "Keep going. The goal is for this to become how you work, not a one-
 
 ## Appendix: Troubleshooting
 
-### npm install failures
+### npm ci failures
 
-**Symptom:** `npm install` fails with auth errors despite having an `.npmrc`
+**Symptom:** `npm ci` fails with auth errors despite having an `.npmrc`
 
 **Cause:** Stale artifactory credentials in `.npmrc` overriding the public npm registry. The workshop repo uses public npm packages only.
 
@@ -428,7 +428,7 @@ Close with: "Keep going. The goal is for this to become how you work, not a one-
 # //artifactory.example.com/:_authToken=...
 ```
 
-Then retry `npm install`.
+Then retry `npm ci`.
 
 ### TDL MCP command fails
 

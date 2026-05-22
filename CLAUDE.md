@@ -10,7 +10,7 @@ README.md       — workshop overview
 part-1/         — Exercise: Team Activity Dashboard (GitHub PR aggregator)
 ```
 
-Each part is a self-contained project with its own `package.json`, `CLAUDE.md`, and verification tooling. `cd` into the part directory, run `npm install`, and go.
+Each part is a self-contained project with its own `package.json`, `CLAUDE.md`, and verification tooling. `cd` into the part directory, run `npm ci`, and go.
 
 ## Setup
 

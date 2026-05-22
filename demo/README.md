@@ -5,7 +5,7 @@ Facilitator live demo — builds a multi-repo GitHub PR dashboard to show the di
 ## Quick start
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

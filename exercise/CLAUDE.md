@@ -13,7 +13,7 @@ See [AUTH-22882](https://godaddy-corp.atlassian.net/browse/AUTH-22882) for the b
 ## Running
 
 ```bash
-npm install
+npm ci
 npm run dev    # starts server with --watch on port 3000
 ```
 
