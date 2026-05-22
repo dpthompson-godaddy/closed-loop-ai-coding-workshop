@@ -13,7 +13,7 @@ See `PRODUCT_SPEC.md` for detailed requirements — field formats, badge logic, 
 ## Running
 
 ```bash
-npm install
+npm ci
 npm run dev    # starts server with --watch on port 3000
 ```
 

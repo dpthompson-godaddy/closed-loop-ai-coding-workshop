@@ -40,7 +40,7 @@ Setup guide for NodeJS for NPM commands: https://tdl.gdcorp.tools/docs/products/
 ### Navigate and setup
 ```bash
 cd closed-loop-ai-coding-workshop/exercise
-npm install
+npm ci
 npm run dev
 ```
 

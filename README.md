@@ -14,4 +14,4 @@ Complete **[docs/SETUP.md](docs/SETUP.md)** before the session.
 | [demo/](demo/) | Team Activity Dashboard — facilitator live demo | Presentation |
 | [exercise/](exercise/) | Incident Sync — legacy data transformation + TDD | Main exercise (~45 min) |
 
-Each project is self-contained — `cd` into the directory, `npm install`, and go.
+Each project is self-contained — `cd` into the directory, `npm ci`, and go.

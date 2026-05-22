@@ -5,7 +5,7 @@ Transform messy legacy incident data into a clean, normalized API.
 ## Quick start
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
