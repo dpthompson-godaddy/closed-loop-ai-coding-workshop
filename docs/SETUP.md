@@ -22,7 +22,6 @@ If not set up, run `gh auth login`.
 
 ## 3. Clone and run the workshop repo
 
-
 ### Cloning the repo
 ```bash
 git clone https://github.com/gdcorp-engineering/closed-loop-ai-coding-workshop
@@ -33,15 +32,42 @@ If you're already using SSH for Git authentication, you can instead use the belo
 git clone git@github.com:gdcorp-engineering/closed-loop-ai-coding-workshop.git
 ```
 
-### Setup NodeJS if needed
+The exercise is available in two flavors — pick one:
+
+### Option A: Node.js (default)
+
+Requires Node.js 18+.
+
+#### Setup NodeJS if needed
 
 Setup guide for NodeJS for NPM commands: https://tdl.gdcorp.tools/docs/products/frameworks-languages/programming-languages/nodejs/ht-install-nodejs
 
-### Navigate and setup
+#### Navigate and setup
 ```bash
 cd closed-loop-ai-coding-workshop/exercise
 npm ci
 npm run dev
+```
+
+Open http://localhost:3000 — you should see the health check page.
+
+### Option B: Python / FastAPI
+
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11+.
+
+Install `uv` if you don't have it:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then run the exercise:
+
+```bash
+git clone https://github.com/gdcorp-engineering/closed-loop-ai-coding-workshop
+cd closed-loop-ai-coding-workshop/exercise-python
+uv sync
+uv run uvicorn server:app --reload --port 3000
 ```
 
 Open http://localhost:3000 — you should see the health check page.
@@ -81,6 +107,6 @@ Test it — paste this into Claude Code:
 Quick checklist:
 - [ ] `claude --version` returns a version
 - [ ] `gh auth status` shows you're logged in
-- [ ] `npm run dev` in `exercise/` serves http://localhost:3000
+- [ ] Dev server runs: `npm run dev` in `exercise/` → http://localhost:3000, or `uv run uvicorn server:app --reload` in `exercise-python/` → http://localhost:3000
 - [ ] Atlassian MCP responds to a Jira query in Claude Code
 - [ ] TDL MCP responds to a tech radar query in Claude Code
