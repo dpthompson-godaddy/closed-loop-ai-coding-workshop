@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from lib.legacy_api import get_all_incidents, get_incident_by_id
+from lib.transform import deduplicate, is_future_dated, transform_incident
 
 app = FastAPI()
 
@@ -45,14 +46,68 @@ async def legacy_incident(incident_id: str):
 # New system API — PARTICIPANTS BUILD THESE
 # ---------------------------------------------------------------------------
 
-# TODO: GET /api/incidents — return transformed, clean incident data
-#
-# TODO: GET /api/incidents/{id} — single transformed incident
-#
-# TODO: POST /api/incidents/sync — trigger sync from legacy system
-#
-# TODO: GET /api/incidents/stats — summary statistics
-#       (e.g., count by severity, count by status, avg resolution time)
+@app.get("/api/incidents")
+async def incidents():
+    legacy = await get_all_incidents()
+    cleaned = [transform_incident(r) for r in legacy]
+    cleaned = deduplicate(cleaned)
+    cleaned = [inc for inc in cleaned if not is_future_dated(inc)]
+    return {"count": len(cleaned), "incidents": cleaned}
+
+
+@app.post("/api/incidents/sync")
+async def sync_incidents():
+    legacy = await get_all_incidents()
+    cleaned = [transform_incident(r) for r in legacy]
+    total_legacy = len(cleaned)
+    cleaned = deduplicate(cleaned)
+    after_dedup = len(cleaned)
+    cleaned = [inc for inc in cleaned if not is_future_dated(inc)]
+    return {
+        "synced": len(cleaned),
+        "duplicates_removed": total_legacy - after_dedup,
+        "future_dated_skipped": after_dedup - len(cleaned),
+        "total_legacy": total_legacy,
+    }
+
+
+@app.get("/api/incidents/stats")
+async def incident_stats():
+    legacy = await get_all_incidents()
+    cleaned = [transform_incident(r) for r in legacy]
+    cleaned = deduplicate(cleaned)
+    cleaned = [inc for inc in cleaned if not is_future_dated(inc)]
+
+    by_severity: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    resolution_times: list[float] = []
+
+    for inc in cleaned:
+        by_severity[inc["severity"]] = by_severity.get(inc["severity"], 0) + 1
+        by_status[inc["status"]] = by_status.get(inc["status"], 0) + 1
+        if inc["status"] in ("resolved", "closed") and inc["created_at"] and inc["updated_at"]:
+            created = datetime.fromisoformat(inc["created_at"])
+            updated = datetime.fromisoformat(inc["updated_at"])
+            resolution_times.append((updated - created).total_seconds() / 3600)
+
+    avg_resolution_hours = (
+        round(sum(resolution_times) / len(resolution_times), 2) if resolution_times else None
+    )
+
+    return {
+        "total": len(cleaned),
+        "by_severity": by_severity,
+        "by_status": by_status,
+        "avg_resolution_hours": avg_resolution_hours,
+    }
+
+
+@app.get("/api/incidents/{incident_id}")
+async def incident(incident_id: str):
+    legacy = await get_incident_by_id(incident_id)
+    if legacy is None:
+        raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+    return transform_incident(legacy)
 
 # ---------------------------------------------------------------------------
 
