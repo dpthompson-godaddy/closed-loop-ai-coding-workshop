@@ -8,11 +8,16 @@
     :root {
       --bg: #0d1117;
       --surface: #161b22;
+      --surface2: #1c2128;
       --border: #30363d;
       --text: #e6edf3;
       --text-muted: #8b949e;
       --green: #3fb950;
       --red: #f85149;
+      --yellow: #d29922;
+      --orange: #e3b341;
+      --blue: #58a6ff;
+      --purple: #bc8cff;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -21,53 +26,227 @@
       color: var(--text);
       line-height: 1.5;
       padding: 2rem;
+      max-width: 960px;
+      margin: 0 auto;
     }
-    header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
     h1 { font-size: 1.5rem; font-weight: 600; }
     .subtitle { color: var(--text-muted); font-size: 0.875rem; }
-    section {
+    #health-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      display: inline-block;
+      margin-left: auto;
+    }
+    #health-dot.healthy { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    #health-dot.error   { background: var(--red); }
+
+    /* Stats bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 1rem;
-      margin-bottom: 1rem;
+      padding: 0.875rem 1rem;
     }
-    #health-status { font-size: 0.875rem; color: var(--text-muted); }
-    #health-status.healthy { color: var(--green); }
-    #health-status.error { color: var(--red); }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.5rem; font-weight: 600; margin-top: 0.25rem; }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.75rem;
+    }
+    .filter-btn:hover { border-color: var(--blue); color: var(--text); }
+    .filter-btn.active { border-color: var(--blue); color: var(--blue); background: rgba(88,166,255,0.1); }
+
+    /* Incident list */
+    .incident-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .incident-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.875rem 1rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: start;
+    }
+    .incident-card:hover { border-color: #484f58; }
+
+    .sev-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .sev-critical { background: var(--red); box-shadow: 0 0 5px var(--red); }
+    .sev-high     { background: var(--orange); }
+    .sev-medium   { background: var(--yellow); }
+    .sev-low      { background: var(--blue); }
+    .sev-unknown  { background: var(--text-muted); }
+
+    .incident-title { font-size: 0.925rem; font-weight: 500; }
+    .incident-meta  { font-size: 0.775rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-open        { background: rgba(248,81,73,0.15);  color: var(--red); }
+    .badge-in_progress { background: rgba(227,179,65,0.15); color: var(--orange); }
+    .badge-resolved    { background: rgba(63,185,80,0.15);  color: var(--green); }
+    .badge-closed      { background: rgba(139,148,158,0.15); color: var(--text-muted); }
+    .badge-wontfix     { background: rgba(139,148,158,0.15); color: var(--text-muted); }
+    .badge-unknown     { background: rgba(139,148,158,0.15); color: var(--text-muted); }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .tags { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.4rem; }
+
+    #empty { color: var(--text-muted); text-align: center; padding: 3rem; }
+    #loading { color: var(--text-muted); text-align: center; padding: 3rem; }
   </style>
 </head>
 <body>
   <header>
     <h1>Incident Sync</h1>
-    <p class="subtitle">Legacy → New system data pipeline</p>
+    <p class="subtitle">Legacy → normalized pipeline</p>
+    <span id="health-dot" title="Server health"></span>
   </header>
 
-  <main>
-    <section>
-      <div id="health-status">Checking server...</div>
-    </section>
-  </main>
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="stat-total">—</div></div>
+    <div class="stat-card"><div class="stat-label">Critical</div><div class="stat-value" style="color:var(--red)" id="stat-critical">—</div></div>
+    <div class="stat-card"><div class="stat-label">High</div><div class="stat-value" style="color:var(--orange)" id="stat-high">—</div></div>
+    <div class="stat-card"><div class="stat-label">Open</div><div class="stat-value" style="color:var(--yellow)" id="stat-open">—</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Resolution</div><div class="stat-value" style="font-size:1.1rem" id="stat-avg">—</div></div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="open">Open</button>
+    <button class="filter-btn" data-filter="in_progress">In Progress</button>
+    <button class="filter-btn" data-filter="resolved">Resolved</button>
+    <button class="filter-btn" data-filter="closed">Closed</button>
+  </div>
+
+  <div id="loading">Loading incidents…</div>
+  <div class="incident-list" id="incident-list"></div>
+  <div id="empty" style="display:none">No incidents match this filter.</div>
 
   <script>
-    async function checkHealth() {
-      const el = document.getElementById('health-status');
-      try {
-        const res = await fetch('/api/health');
-        const data = await res.json();
-        if (data.status === 'ok') {
-          el.textContent = `Server running — ${data.system}`;
-          el.classList.add('healthy');
-        } else {
-          el.textContent = `Error: ${JSON.stringify(data)}`;
-          el.classList.add('error');
-        }
-      } catch (err) {
-        el.textContent = `Connection failed: ${err.message}`;
-        el.classList.add('error');
+    let allIncidents = [];
+    let activeFilter = 'all';
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderCard(inc) {
+      const tags = (inc.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+      const assignee = inc.assignee || '<span style="color:var(--text-muted)">unassigned</span>';
+      return `
+        <div class="incident-card">
+          <div class="sev-dot sev-${inc.severity}"></div>
+          <div>
+            <div class="incident-title">${inc.title || '<em>No title</em>'}</div>
+            <div class="incident-meta">${inc.id} &middot; ${inc.source_system} &middot; ${assignee} &middot; ${formatDate(inc.created_at)}</div>
+            ${tags ? `<div class="tags">${tags}</div>` : ''}
+          </div>
+          <span class="badge badge-${inc.status}">${inc.status.replace('_', ' ')}</span>
+        </div>`;
+    }
+
+    function renderList() {
+      const filtered = activeFilter === 'all'
+        ? allIncidents
+        : allIncidents.filter(i => i.status === activeFilter);
+      const list = document.getElementById('incident-list');
+      const empty = document.getElementById('empty');
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+        list.innerHTML = filtered.map(renderCard).join('');
       }
     }
-    checkHealth();
+
+    document.getElementById('filters').addEventListener('click', e => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderList();
+    });
+
+    async function init() {
+      // Health
+      try {
+        const h = await fetch('/api/health').then(r => r.json());
+        const dot = document.getElementById('health-dot');
+        dot.classList.add(h.status === 'ok' ? 'healthy' : 'error');
+        dot.title = h.status === 'ok' ? 'Server healthy' : 'Server error';
+      } catch {}
+
+      // Stats
+      try {
+        const s = await fetch('/api/incidents/stats').then(r => r.json());
+        document.getElementById('stat-total').textContent    = s.total;
+        document.getElementById('stat-critical').textContent = s.by_severity.critical ?? 0;
+        document.getElementById('stat-high').textContent     = s.by_severity.high ?? 0;
+        document.getElementById('stat-open').textContent     = s.by_status.open ?? 0;
+        document.getElementById('stat-avg').textContent      = s.avg_resolution_hours != null ? `${s.avg_resolution_hours}h` : '—';
+      } catch {}
+
+      // Incidents
+      try {
+        const data = await fetch('/api/incidents').then(r => r.json());
+        allIncidents = data.incidents;
+        document.getElementById('loading').style.display = 'none';
+        renderList();
+      } catch (err) {
+        document.getElementById('loading').textContent = `Failed to load: ${err.message}`;
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
